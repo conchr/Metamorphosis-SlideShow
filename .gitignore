@@ -3,3 +3,4 @@ dist/
 *.local
 dev.log
 .DS_Store
+electron.log

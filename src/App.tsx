@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { TopBar } from './components/TopBar'
 import { ThemesMenu } from './components/ThemesMenu'
 import { DescriptionPanel } from './components/DescriptionPanel'
@@ -12,6 +12,7 @@ import type { TransitionSetting } from './transitions'
 const TRANSITION_STORAGE_KEY = 'metamorphosis-transition'
 
 export default function App() {
+  const isDesktop = Boolean(window.desktop)
   const [themeList, setThemeList] = useState<ThemeMeta[]>([])
   const [theme, setTheme] = useState<Theme | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -24,6 +25,7 @@ export default function App() {
     const saved = localStorage.getItem(TRANSITION_STORAGE_KEY)
     return (saved as TransitionSetting) || 'slide'
   })
+  const audioRef = useRef<HTMLAudioElement | null>(null)
 
   // Αποθήκευση επιλογής εφέ
   useEffect(() => {
@@ -41,15 +43,49 @@ export default function App() {
     }
   }, [])
 
+  const refreshList = useCallback(async () => {
+    const list = isDesktop && window.desktop ? await window.desktop.listShows() : await loadThemeIndex()
+    setThemeList(list)
+    return list
+  }, [isDesktop])
+
   // Φόρτωση καταλόγου θεμάτων + αυτόματο άνοιγμα του πρώτου
   useEffect(() => {
-    loadThemeIndex()
+    refreshList()
       .then((list) => {
-        setThemeList(list)
         if (list.length > 0) void openTheme(list[0])
       })
       .catch((err) => console.error(err))
-  }, [openTheme])
+  }, [refreshList, openTheme])
+
+  // Desktop: νέο slideshow (chooser αρχείων) και Exchange HTML
+  const handleNewShow = useCallback(async () => {
+    if (!window.desktop) return
+    const id = await window.desktop.createShow()
+    if (!id) return
+    const list = await refreshList()
+    const meta = list.find((m) => m.id === id)
+    if (meta) await openTheme(meta)
+  }, [refreshList, openTheme])
+
+  const handleExportHtml = useCallback(async () => {
+    if (!window.desktop || !theme) return
+    const dest = await window.desktop.exportHtml(theme.id)
+    if (dest) alert(`Το slideshow εξήχθη επιτυχώς στο:\n${dest}`)
+  }, [theme])
+
+  // Μουσική: αυτόματη αναπαραγωγή σε ανά theme (αν υπάρχει)
+  useEffect(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (theme?.music) {
+      audio.src = theme.music
+      audio.loop = true
+      void audio.play().catch(() => { /* ο browser απαιτεί αλληλεπίδραση του χρήστη πριν τον ήχο */ })
+    } else {
+      audio.pause()
+    }
+  }, [theme])
 
   // Πλοήγηση αυστηρά μία-μία (με επαναφορά στην αρχή/τέλος της συλλογής)
   const total = theme?.slides.length ?? 0
@@ -86,7 +122,15 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <TopBar onToggleMenu={() => setMenuOpen((v) => !v)} onOpenEditor={() => setEditorOpen(true)} themeTitle={theme?.title} />
+      <audio ref={audioRef} />
+      <TopBar
+        onToggleMenu={() => setMenuOpen((v) => !v)}
+        onOpenEditor={() => setEditorOpen(true)}
+        themeTitle={theme?.title}
+        isDesktop={isDesktop}
+        onNewShow={handleNewShow}
+        onExportHtml={handleExportHtml}
+      />
 
       <div className="app-main">
         <main className="stage">

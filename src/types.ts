@@ -1,7 +1,9 @@
-/** Μια μεμονωμένη φωτογραφία μέσα σε ένα slideshow. */
+/** Μια μεμονωμένη φωτογραφία/βίντεο μέσα σε ένα slideshow. */
 export interface Slide {
-  /** Διεύθυνση εικόνας (σχετική στο φάκελο του θέματος, μετά την ανάλυση). */
+  /** Διεύθυνση αρχείου (σχετική στο φάκελο του θέματος, μετά την ανάλυση). */
   src: string
+  /** Είδος δείκτη: φωτογραφία (προεπιλογή) ή βίντεο. */
+  type?: 'photo' | 'video'
   title?: string
   description?: string
 }
@@ -19,6 +21,8 @@ export interface Theme {
   id: string
   title: string
   cover?: string
+  /** Προαιρετικό μουσικό κομμάτι (σχετικό στο φάκελο του θέματος). */
+  music?: string
   slides: Slide[]
   settings?: Partial<ThemeSettings>
 }

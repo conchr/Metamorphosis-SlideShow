@@ -1,0 +1,189 @@
+const { app, BrowserWindow, ipcMain, dialog, protocol, net } = require('electron')
+const path = require('path')
+const fs = require('fs')
+const { pathToFileURL } = require('url')
+
+const IMAGE_EXT = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp']
+const AUDIO_EXT = ['.mp3', '.wav', '.m4a', '.ogg', '.flac']
+const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.mkv']
+
+const showsDir = () => path.join(app.getPath('userData'), 'shows')
+const distDir = () => path.join(__dirname, '..', 'dist')
+const toFileUrl = (p) => 'file:///' + p.replace(/\\/g, '/')
+
+// Το προσαρμοσμένο scheme 'app://' επιτρέπει ES modules από τοπικά αρχεία (χωρίς CORS)
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } },
+])
+
+function ensureShowsDir() {
+  fs.mkdirSync(showsDir(), { recursive: true })
+}
+
+function readShow(id) {
+  const p = path.join(showsDir(), id, 'show.json')
+  return JSON.parse(fs.readFileSync(p, 'utf8'))
+}
+
+function resolveShow(show, id) {
+  const base = toFileUrl(path.join(showsDir(), id, 'media'))
+  const out = { ...show }
+  out.slides = (show.slides || []).map((s) => ({ ...s, src: `${base}/${s.src}` }))
+  if (show.music) out.music = `${base}/${show.music}`
+  return out
+}
+
+ipcMain.handle('shows:list', () => {
+  ensureShowsDir()
+  return fs
+    .readdirSync(showsDir())
+    .map((id) => {
+      try {
+        const s = readShow(id)
+        return {
+          id,
+          title: s.title || id,
+          cover: s.cover ? toFileUrl(path.join(showsDir(), id, 'media', s.cover)) : undefined,
+        }
+      } catch {
+        return null
+      }
+    })
+    .filter(Boolean)
+})
+
+ipcMain.handle('shows:load', (_e, id) => resolveShow(readShow(id), id))
+
+ipcMain.handle('shows:create', async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Επιλέξτε φωτογραφίες, μουσική και βίντεο',
+    properties: ['openFile', 'multiSelections'],
+    filters: [
+      { name: 'Μέσα (φωτογραφίες, μουσική, βίντεο)', extensions: [...IMAGE_EXT, ...AUDIO_EXT, ...VIDEO_EXT] },
+    ],
+  })
+  if (canceled || !filePaths.length) return null
+
+  const id = `show-${Date.now()}`
+  const mediaDir = path.join(showsDir(), id, 'media')
+  fs.mkdirSync(mediaDir, { recursive: true })
+
+  let photoCount = 0
+  let music
+  const slides = []
+
+  for (const f of filePaths) {
+    const ext = path.extname(f).toLowerCase()
+    if (AUDIO_EXT.includes(ext)) {
+      if (!music) {
+        music = `music${ext}`
+        fs.copyFileSync(f, path.join(mediaDir, music))
+      }
+      continue
+    }
+    if (!IMAGE_EXT.includes(ext) && !VIDEO_EXT.includes(ext)) continue
+    const name = `${String(photoCount).padStart(3, '0')}${ext}`
+    fs.copyFileSync(f, path.join(mediaDir, name))
+    photoCount++
+    slides.push({ src: name, type: VIDEO_EXT.includes(ext) ? 'video' : 'photo' })
+  }
+
+  if (!slides.length) {
+    fs.rmSync(mediaDir, { recursive: true, force: true })
+    return null
+  }
+
+  fs.writeFileSync(
+    path.join(showsDir(), id, 'show.json'),
+    JSON.stringify({ id, title: 'Νέο slideshow', cover: slides[0].src, slides, music }, null, 2),
+  )
+  return id
+})
+
+ipcMain.handle('shows:delete', (_e, id) => {
+  fs.rmSync(path.join(showsDir(), id), { recursive: true, force: true })
+  return true
+})
+
+ipcMain.handle('export:html', async (_e, id) => {
+  const { canceled, filePaths } = await dialog.showOpenDialog({
+    title: 'Επιλέξτε φάκελο προορισμού για την εξαγωγή',
+    properties: ['openDirectory', 'createDirectory'],
+  })
+  if (canceled || !filePaths[0]) return null
+
+  const dist = distDir()
+  const indexPath = path.join(dist, 'index.html')
+  if (!fs.existsSync(indexPath)) {
+    dialog.showErrorBox('Έλειπε το build', 'Τρέξτε πρώτα "npm run desktop" για να χτιστεί η εφαρμογή.')
+    return null
+  }
+
+  const show = readShow(id)
+  const dest = path.join(filePaths[0], id)
+  const mediaDest = path.join(dest, 'media')
+  fs.mkdirSync(mediaDest, { recursive: true })
+
+  // Αντιγραφή των μέσων που χρησιμοποιεί το show
+  const srcMedia = path.join(showsDir(), id, 'media')
+  const names = new Set(show.slides.map((s) => s.src))
+  if (show.music) names.add(show.music)
+  for (const n of names) {
+    const src = path.join(srcMedia, n)
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(mediaDest, n))
+  }
+
+  // Αυτόνομο index.html: inline JS/CSS + ενσωματωμένα δεδομένα show
+  let html = fs.readFileSync(indexPath, 'utf8')
+  html = html.replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/, (_m, asset) => {
+    const code = fs.readFileSync(path.join(dist, asset.replace(/^\.\//, '')), 'utf8')
+    return `<script type="module">${code}</script>`
+  })
+  html = html.replace(/<link rel="stylesheet" crossorigin href="([^"]+)">/, (_m, asset) => {
+    const css = fs.readFileSync(path.join(dist, asset.replace(/^\.\//, '')), 'utf8')
+    return `<style>${css}</style>`
+  })
+  const showData = JSON.stringify(show).replace(/</g, '\\u003c')
+  html = html.replace('<head>', `<head><script>window.__SHOW__=${showData}</script>`)
+  fs.writeFileSync(path.join(dest, 'index.html'), html)
+
+  return dest
+})
+
+function createWindow() {
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 800,
+    backgroundColor: '#0b1020',
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  })
+
+  if (process.argv.includes('--dev')) {
+    win.loadURL('http://localhost:5173')
+  } else {
+    win.loadURL('app://./index.html')
+  }
+}
+
+app.whenReady().then(() => {
+  // Εξυπηρέτηση αρχείων από το scheme app:// (φάκελος dist/)
+  protocol.handle('app', (request) => {
+    const u = new URL(request.url)
+    const filePath = path.join(distDir(), decodeURIComponent(u.pathname))
+    return net.fetch(pathToFileURL(filePath).toString())
+  })
+
+  createWindow()
+  app.on('activate', () => {
+    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})

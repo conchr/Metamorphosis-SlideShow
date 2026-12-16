@@ -1,45 +1,62 @@
 # Μεταμόρφωση SlideShow 🎡
 
-Slideshow με **3D τροχό φωτογραφιών**, μενού θεμάτων και πεδίο περιγραφής — φτιαγμένο με React + TypeScript + Vite.
+Slideshow με φωτογραφίες, **βίντεο, μουσική** και εφέ μετάβασης — desktop εφαρμογή Windows (Electron) με **Export HTML** για αναπαραγωγή σε οποιονδήποτε browser (Windows/Android).
 
-## Χαρακτηριστικά
-
-- 🎡 **Τροχός φωτογραφιών**: οι εικόνες τοποθετούνται πάνω σε 3D κύλινδρο και περιστρέφονται ομαλά (αυτόματα ή με drag)
-- ☰ **Μενού θεμάτων** (πάνω αριστερά): επιλογή μεταξύ των themes που έχετε δημιουργήσει
-- 📝 **Πεδίο περιγραφής** (δεξιά): εμφανίζει αυτόματα τον τίτλο & την περιγραφή της εμπρόσθιας φωτογραφίας
-- ✏️ **Editor**: προσθήκη φωτογραφιών (drag & drop), τίτλοι/περιγραφές, διάταξη, προεπισκόπηση και εξαγωγή zip
-- ⌨️ **Πληκτρολόγο**: ← / → για πλοήγηση, SPACE για παύση/συνέχεια
-- ⛶ **Πλήρης οθόνη** για προβολή
-
-## Τοπική ανάπτυξη
+## 🖥 Desktop (Electron) — η κύρια εφαρμογή
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173
+npm run desktop        # χτίζει + ανοίγει την εφαρμογή Windows
 ```
 
-## Δημιουργία θεμάτων
+Στη desktop έκδοση:
+- **📁 Νέο slideshow**: επιλέξτε φωτογραφίες + μουσική + βίντεο από οποιονδήποτε φάκελο — δημιουργείται αυτόματα slideshow (η μουσική παίζει σε looping)
+- **☰ Μενού**: βιβλιοθήκη όλων των slideshow σας (αποθηκεύονται στα δεδομένα της εφαρμογής)
+- **🌐 Export HTML**: εξαγωγή αυτόνομου πακέτου (βλέπε παρακάτω)
+- Όλα όσα είχαμε στο web: 8+1 εφέ μετάβασης, ταχύτητα autoplay, περιγραφές, πλήρης οθόνη
 
-Κάθε θέμα είναι ένας φάκελος μέσα στο `public/themes/`:
+## 🌐 Export HTML — για κάθε browser
+
+Πατήστε **🌐 Export HTML** και επιλέξτε φάκελο προορισμού. Δημιουργείται:
 
 ```
-public/themes/
-├── index.json          ← κατάλογος: [{ "id": "demo", "title": "Demo Θέμα", "cover": "demo/foto-1.svg" }]
-└── demo/
-    ├── theme.json      ← { id, title, cover, slides: [{src, title, description}], settings: {speed, direction} }
-    └── foto-1.jpg      ← φωτογραφίες (src σχετικά στο φάκελο του θέματος)
+<show-id>/
+├── index.html   ← αυτόνομο (JS/CSS/δεδομένα inline)
+└── media/       ← φωτογραφίες, βίντεο, μουσική
 ```
 
-Εναλλακτικά: χρησιμοποιήστε το **Editor** στην εφαρμογή → «Εξαγωγή Zip» → αποσυμπιέστε το περιεχόμενο σε `public/themes/<όνομα>/` και προσθέστε το theme στον `index.json`.
+- **Windows**: διπλό κλικ στο `index.html` → ανοίγει στον browser
+- **Android**: αντιγράψτε τον φάκελο (USB/cloud) → ανοίξτε το `index.html` με Chrome
+- Δουλεύει **100% εκτός σύνδεσης** — ιδανικό για κοινή χρήση (σε zip μέσω messenger/email)
 
-## Build & Deploy (GitHub Pages)
+## 🌍 Web έκδοση
 
 ```bash
-npm run build        # παράγει το dist/
+npm run dev          # http://localhost:5173 (development)
+npm run build        # production build στο dist/
 ```
 
-Το workflow `.github/workflows/deploy.yml` αναπτύσσει αυτόματα στο GitHub Pages σε κάθε push στο `main`:
+Τα themes της web έκδοσης ζουν στο `public/themes/` (demo + MA Christmas).
 
-1. Κάντε push αυτό το project στο https://github.com/conchr/Metamorphosis-SlideShow
-2. Στο GitHub: **Settings → Pages → Source: GitHub Actions**
-3. URL: `https://conchr.github.io/Metamorphosis-SlideShow/`
+## Πλοήγηση
+
+| Ενέργεια | Αποτέλεσμα |
+|---|---|
+| Κλικ στη φωτογραφία | Επόμενη |
+| Σύρσιμο αριστερά/δεξιά | Επόμενη / Προηγούμενη |
+| Βελάκια ← → | Προηγούμενη / Επόμενη |
+| SPACE | Παύση/συνέχεια autoplay |
+| ▶ + slider | Αυτόματη αναπαραγωγή (1-15 δ/φωτο) |
+
+## Δομή project
+
+```
+├── electron/
+│   ├── main.cjs       # παράθυρο, βιβλιοθήκη project, Export HTML
+│   └── preload.cjs    # ασφαλής γέφυρα IPC (window.desktop)
+├── src/
+│   ├── components/    # PhotoStage, Controls, ThemesMenu, Editor...
+│   ├── transitions.ts # εφέ μετάβασης
+│   └── theme-loader.ts# φόρτωση θεμάτων / window.__SHOW__
+└── public/themes/     # themes της web έκδοσης
+```

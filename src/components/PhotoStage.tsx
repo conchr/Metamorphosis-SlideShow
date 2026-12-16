@@ -76,7 +76,7 @@ export function PhotoStage({ slide, index, transition, onNext, onPrev }: Props) 
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <AnimatePresence initial={false} custom={direction} mode="popLayout">
+      <AnimatePresence initial={false} mode="popLayout">
         {slide ? (
           <motion.div
             key={index}
@@ -85,14 +85,26 @@ export function PhotoStage({ slide, index, transition, onNext, onPrev }: Props) 
             animate={variants.animate}
             exit={variants.exit}
           >
-            <img
-              src={slide.src}
-              alt={slide.title ?? `Φωτογραφία ${index + 1}`}
-              draggable={false}
-              loading="lazy"
-              decoding="async"
-              style={{ transform: `translateX(${dragX * 0.35}px)` }}
-            />
+            {slide.type === 'video' ? (
+              <video
+                src={slide.src}
+                autoPlay
+                playsInline
+                controls={false}
+                onEnded={onNext}
+                onError={onNext}
+                style={{ transform: `translateX(${dragX * 0.35}px)` }}
+              />
+            ) : (
+              <img
+                src={slide.src}
+                alt={slide.title ?? `Φωτογραφία ${index + 1}`}
+                draggable={false}
+                loading="lazy"
+                decoding="async"
+                style={{ transform: `translateX(${dragX * 0.35}px)` }}
+              />
+            )}
           </motion.div>
         ) : (
           <div className="stage-empty">
