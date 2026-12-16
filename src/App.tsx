@@ -9,14 +9,25 @@ import { useWheelRotation } from './hooks/useWheelRotation'
 import { loadTheme, loadThemeIndex } from './theme-loader'
 import type { Theme, ThemeMeta } from './types'
 
+/** Πλάτος εμπρόσθιας φωτογραφίας ως ποσοστό της οθόνης. */
+const computeItemWidth = () => Math.min(Math.round(window.innerWidth * 0.62), 980)
+
 export default function App() {
   const [themeList, setThemeList] = useState<ThemeMeta[]>([])
   const [theme, setTheme] = useState<Theme | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [editorOpen, setEditorOpen] = useState(false)
   const [showDescription, setShowDescription] = useState(true)
+  const [itemWidth, setItemWidth] = useState(computeItemWidth)
 
-  const wheel = useWheelRotation({ count: theme?.slides.length ?? 0, itemWidth: 170, initialSpeed: 10 })
+  // Ανάπροσδιορισμός μεγέθους τροχού σε αλλαγή μεγέθους παραθύρου
+  useEffect(() => {
+    const onResize = () => setItemWidth(computeItemWidth())
+    window.addEventListener('resize', onResize)
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const wheel = useWheelRotation({ count: theme?.slides.length ?? 0, itemWidth, initialSpeed: 10 })
   const { reset, setSpeed } = wheel
 
   // Φόρτωση καταλόγου θεμάτων + αυτόματο άνοιγμα του πρώτου
@@ -74,6 +85,7 @@ export default function App() {
               radius={wheel.radius}
               step={wheel.step}
               frontIndex={wheel.frontIndex}
+              itemWidth={itemWidth}
               movedRef={wheel.movedRef}
               onPointerDown={wheel.onPointerDown}
               onPointerMove={wheel.onPointerMove}

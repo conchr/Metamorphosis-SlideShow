@@ -17,11 +17,13 @@ export function useWheelRotation({ count, itemWidth = 170, initialSpeed = 10, di
   const step = count > 1 ? 360 / count : 360
   const radius = useMemo(() => {
     if (count < 3) return itemWidth * 1.8
-    return Math.round((itemWidth / 2) / Math.tan(Math.PI / count) + itemWidth * 0.4)
+    const natural = (itemWidth / 2) / Math.tan(Math.PI / count) + itemWidth * 0.4
+    // Περιορισμός ακτίνας: οι πίσω φωτογραφίες στοιβάζονται πίσω από την μπροστινή
+    return Math.round(Math.min(natural, itemWidth * 1.2))
   }, [count, itemWidth])
 
   const [angle, setAngleState] = useState(0)
-  const [playing, setPlaying] = useState(true)
+  const [playing, setPlaying] = useState(false)
   const [speed, setSpeed] = useState(initialSpeed)
   const [dragging, setDragging] = useState(false)
 
@@ -87,7 +89,7 @@ export function useWheelRotation({ count, itemWidth = 170, initialSpeed = 10, di
     if (!drag) return
     const dx = e.clientX - drag.startX
     movedRef.current = Math.max(movedRef.current, Math.abs(dx))
-    setAngle(drag.startAngle + dx * 0.25)
+    setAngle(drag.startAngle + dx * 0.12)
   }, [setAngle])
 
   const onPointerUp = useCallback(() => {

@@ -1,5 +1,10 @@
 [
   {
+    "id": "ma-christmas",
+    "title": "MA Christmas",
+    "cover": "ma-christmas/foto-000.jpg"
+  },
+  {
     "id": "demo",
     "title": "Demo Θέμα",
     "cover": "demo/foto-1.svg"

@@ -1,0 +1,481 @@
+{
+    "id":  "ma-christmas",
+    "title":  "MA Christmas",
+    "cover":  "foto-000.jpg",
+    "slides":  [
+                   {
+                       "src":  "foto-000.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-001.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-002.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-003.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-004.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-005.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-006.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-007.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-008.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-009.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-010.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-011.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-012.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-013.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-014.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-015.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-016.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-017.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-018.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-019.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-020.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-021.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-022.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-023.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-024.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-025.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-026.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-027.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-028.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-029.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-030.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-031.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-032.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-033.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-034.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-035.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-036.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-037.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-038.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-039.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-040.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-041.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-042.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-043.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-044.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-045.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-046.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-047.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-048.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-049.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-050.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-051.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-052.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-053.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-054.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-055.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-056.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-057.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-058.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-059.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-060.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-061.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-062.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-063.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-064.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-065.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-066.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-067.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-068.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-069.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-070.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-071.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-072.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-073.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-074.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-075.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-076.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-077.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-078.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-079.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-080.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-081.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-082.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-083.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-084.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-085.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-086.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-087.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-088.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-089.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-090.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-091.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-092.jpg",
+                       "title":  "",
+                       "description":  ""
+                   },
+                   {
+                       "src":  "foto-093.jpg",
+                       "title":  "",
+                       "description":  ""
+                   }
+               ],
+    "settings":  {
+                     "speed":  6,
+                     "direction":  1
+                 }
+}
