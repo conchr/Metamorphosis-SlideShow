@@ -70,6 +70,16 @@ export function Editor({ open, onClose, onPreview }: Props) {
 
   const slug = title.trim().toLowerCase().replace(/[^a-z0-9α-ωA-Z0-9-]+/g, '-').replace(/^-+|-+$/g, '') || 'neo-thema'
 
+  /** Θέμα για προεπισκόπηση: τα src είναι blob URLs (φορτώνονται αμέσως). */
+  const buildPreviewTheme = (): Theme => ({
+    id: slug,
+    title: title.trim() || 'Νέο Θέμα',
+    cover: slides[0]?.url,
+    slides: slides.map((s) => ({ src: s.url, title: s.title || undefined, description: s.description || undefined })),
+    settings: {},
+  })
+
+  /** Θέμα για εξαγωγή zip: τα src είναι ονόματα αρχείων (σχετικά μέσα στο theme). */
   const buildTheme = (): Theme => ({
     id: slug,
     title: title.trim() || 'Νέο Θέμα',
@@ -158,7 +168,7 @@ export function Editor({ open, onClose, onPreview }: Props) {
             <button
               className="ghost-btn"
               disabled={slides.length === 0}
-              onClick={() => onPreview(buildTheme())}
+              onClick={() => onPreview(buildPreviewTheme())}
             >
               ▶ Προεπισκόπηση
             </button>

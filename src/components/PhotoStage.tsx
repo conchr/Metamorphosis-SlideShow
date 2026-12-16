@@ -108,7 +108,11 @@ export function PhotoStage({ slide, index, transition, onNext, onPrev }: Props) 
           </motion.div>
         ) : (
           <div className="stage-empty">
-            <p>Επιλέξτε ένα θέμα από το μενού για να ξεκινήσετε.</p>
+            <p>Δεν υπάρχει slideshow αυτή τη στιγμή.</p>
+            <p className="stage-empty-hint">
+              Πατήστε «📁 Νέο slideshow» για να επιλέξετε φωτογραφίες/μουσική/βίντεο,
+              ή επιλέξτε ένα αποθηκευμένο από το μενού ☰.
+            </p>
           </div>
         )}
       </AnimatePresence>
