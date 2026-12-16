@@ -166,15 +166,33 @@ function createWindow() {
   if (process.argv.includes('--dev')) {
     win.loadURL('http://localhost:5173')
   } else {
-    win.loadURL('app://./index.html')
+    win.loadURL('app://localhost/index.html')
   }
+
+  // Διαγνωστικά: εμφάνιση σφαλμάτων φόρτωσης
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+    console.error(`[load-fail] ${code} ${desc} ${url}`)
+  })
+  win.webContents.on('render-process-gone', (_e, details) => {
+    console.error('[renderer-gone]', JSON.stringify(details))
+  })
+  win.webContents.on('console-message', (_e, level, message) => {
+    if (level >= 2) console.error('[renderer]', message)
+  })
 }
 
 app.whenReady().then(() => {
   // Εξυπηρέτηση αρχείων από το scheme app:// (φάκελος dist/)
   protocol.handle('app', (request) => {
     const u = new URL(request.url)
-    const filePath = path.join(distDir(), decodeURIComponent(u.pathname))
+    let filePath = path.join(distDir(), decodeURIComponent(u.pathname))
+    // Ασφάλεια: εξυπηρέτηση μόνο από τον φάκελο dist
+    if (!filePath.startsWith(distDir())) {
+      return new Response('Forbidden', { status: 403 })
+    }
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(distDir(), 'index.html')
+    }
     return net.fetch(pathToFileURL(filePath).toString())
   })
 
