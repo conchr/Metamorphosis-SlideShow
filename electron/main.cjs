@@ -79,16 +79,18 @@ ipcMain.handle('shows:create', async () => {
 })
 
 /** Προσθήκη μέσων σε υπάρχον slideshow: kind 'media' (φωτογραφίες/βίντεο) ή 'music' (playlist). */
-ipcMain.handle('shows:add-media', async (_e, id, kind) => {
-  const filters =
-    kind === 'music'
-      ? [{ name: 'Μουσική', extensions: AUDIO_EXT }]
-      : [{ name: 'Φωτογραφίες & βίντεο', extensions: [...IMAGE_EXT, ...VIDEO_EXT] }]
-  const { canceled, filePaths } = await dialog.showOpenDialog({
+ipcMain.handle('shows:add-media', async (event, id, kind) => {
+  // Το dialog ανοίγει ΜΠΡΟΣΤΑ από το παράθυρο της εφαρμογής
+  const parent = BrowserWindow.fromWebContents(event.sender)
+  const options = {
     title: kind === 'music' ? 'Επιλέξτε τραγούδια για το playlist' : 'Επιλέξτε φωτογραφίες / βίντεο',
     properties: ['openFile', 'multiSelections'],
-    filters,
-  })
+    filters:
+      kind === 'music'
+        ? [{ name: 'Μουσική', extensions: AUDIO_EXT }]
+        : [{ name: 'Φωτογραφίες & βίντεο', extensions: [...IMAGE_EXT, ...VIDEO_EXT] }],
+  }
+  const { canceled, filePaths } = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
   if (canceled || !filePaths.length) return null
 
   const show = readShow(id)
@@ -212,11 +214,13 @@ ipcMain.handle('shows:delete', (_e, id) => {
   return true
 })
 
-ipcMain.handle('export:html', async (_e, id) => {
-  const { canceled, filePaths } = await dialog.showOpenDialog({
+ipcMain.handle('export:html', async (event, id) => {
+  const parent = BrowserWindow.fromWebContents(event.sender)
+  const options = {
     title: 'Επιλέξτε φάκελο προορισμού για την εξαγωγή',
     properties: ['openDirectory', 'createDirectory'],
-  })
+  }
+  const { canceled, filePaths } = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
   if (canceled || !filePaths[0]) return null
 
   const dist = distDir()

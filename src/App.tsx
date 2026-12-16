@@ -239,7 +239,14 @@ export default function App() {
       ) : (
         <div className="app-main">
           <main className="stage">
-            <PhotoStage slide={frontSlide} index={index} transition={transition} onNext={next} onPrev={prev} />
+            <PhotoStage
+              slide={frontSlide}
+              index={index}
+              transition={transition}
+              onNext={next}
+              onPrev={prev}
+              onAddMedia={isDesktop && theme && total === 0 ? handleAddMedia : undefined}
+            />
 
             <Controls
               playing={playing}

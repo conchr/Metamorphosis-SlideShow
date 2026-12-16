@@ -9,6 +9,8 @@ interface Props {
   transition: TransitionSetting
   onNext: () => void
   onPrev: () => void
+  /** Αν οριστεί, η κενή κατάσταση δείχνει μεγάλο κουμπί εισαγωγής εικόνων. */
+  onAddMedia?: () => void
 }
 
 const SWIPE_THRESHOLD = 70
@@ -20,7 +22,7 @@ const SWIPE_THRESHOLD = 70
  * - Σύρσιμο αριστερά → επόμενη, δεξιά → προηγούμενη
  * - Το εφέ μετάβασης επιλέγεται από τη ράβδο ελέγχου (ή τυχαίο)
  */
-export function PhotoStage({ slide, index, transition, onNext, onPrev }: Props) {
+export function PhotoStage({ slide, index, transition, onNext, onPrev, onAddMedia }: Props) {
   const [dragX, setDragX] = useState(0)
   const [direction, setDirection] = useState(1)
   const dragRef = useRef<{ startX: number; dx: number; moved: number } | null>(null)
@@ -108,11 +110,18 @@ export function PhotoStage({ slide, index, transition, onNext, onPrev }: Props) 
           </motion.div>
         ) : (
           <div className="stage-empty">
-            <p>Δεν υπάρχει slideshow αυτή τη στιγμή.</p>
-            <p className="stage-empty-hint">
-              Πατήστε «📁 Νέο slideshow» για να επιλέξετε φωτογραφίες/μουσική/βίντεο,
-              ή επιλέξτε ένα αποθηκευμένο από το μενού ☰.
-            </p>
+            <p style={{ fontSize: 40 }}>🖼</p>
+            <p>Αυτό το slideshow είναι άδειο.</p>
+            {onAddMedia ? (
+              <button className="primary-btn" style={{ fontSize: 16, padding: '12px 24px' }} onClick={onAddMedia}>
+                ＋ Προσθήκη εικόνων / βίντεο
+              </button>
+            ) : (
+              <p className="stage-empty-hint">
+                Πατήστε «🖼 Προσθήκη εικόνων» πάνω δεξιά,
+                ή επιλέξτε ένα slideshow από το μενού ☰.
+              </p>
+            )}
           </div>
         )}
       </AnimatePresence>
