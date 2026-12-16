@@ -5,6 +5,7 @@ import { DescriptionPanel } from './components/DescriptionPanel'
 import { Controls } from './components/Controls'
 import { PhotoStage } from './components/PhotoStage'
 import { ShowPanel } from './components/ShowPanel'
+import { Library } from './components/Library'
 import { Editor } from './components/Editor/Editor'
 import { loadTheme, loadThemeIndex } from './theme-loader'
 import type { Theme, ThemeMeta } from './types'
@@ -22,6 +23,7 @@ export default function App() {
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [seconds, setSeconds] = useState(4)
+  const [view, setView] = useState<'player' | 'library'>('player')
   const [transition, setTransition] = useState<TransitionSetting>(() => {
     const saved = localStorage.getItem(TRANSITION_STORAGE_KEY)
     return (saved as TransitionSetting) || 'slide'
@@ -62,18 +64,26 @@ export default function App() {
       .catch((err) => console.error(err))
   }, [refreshList, openTheme])
 
-  // Desktop: νέο (άδειο) slideshow + ονομασία στο μενού
+  // Desktop: νέο (άδειο) slideshow — από τη σελίδα βιβλιοθήκης, με αυτόματο άνοιγμα
   const handleNewShow = useCallback(async () => {
     if (!window.desktop) return
     const id = await window.desktop.createShow()
     if (!id) return
     const list = await refreshList()
     const meta = list.find((m) => m.id === id)
-    if (meta) await openTheme(meta)
-    // Ανοιγμα μενού για ονομασία του new slideshow
-    setMenuOpen(true)
-    setRenameId(id)
+    if (meta) {
+      await openTheme(meta)
+      setView('player')
+    }
   }, [refreshList, openTheme])
+
+  // Διαγραφή slideshow από τη βιβλιοθήκη
+  const handleDeleteShow = useCallback(async (id: string) => {
+    if (!window.desktop) return
+    await window.desktop.deleteShow(id)
+    if (theme?.id === id) setTheme(null)
+    await refreshList()
+  }, [theme, refreshList])
 
   // Desktop: ανανέωση του τρέχοντος slideshow από τη βιβλιοθήκη
   const reloadCurrent = useCallback(async () => {
@@ -175,10 +185,11 @@ export default function App() {
     setIndex((i) => (total > 0 ? (i - 1 + total) % total : 0))
   }, [total])
 
-  // Πληκτρολόγο: ← / → πλοήγηση, SPACE παύση/συνέχεια
+  // Πληκτρολόγο: ← / → πλοήγηση, SPACE παύση/συνέχεια (όχι μέσα σε πεδία κειμένου)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
+      const t = e.target as HTMLElement
+      if (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement || t.isContentEditable) return
       if (e.key === 'ArrowRight') next()
       else if (e.key === 'ArrowLeft') prev()
       else if (e.key === ' ') { e.preventDefault(); setPlaying((p) => !p) }
@@ -205,48 +216,62 @@ export default function App() {
       />
       <TopBar
         onToggleMenu={() => setMenuOpen((v) => !v)}
-        onOpenEditor={() => void handleAddMedia()}
-        themeTitle={theme?.title}
+        onOpenLibrary={() => setView(view === 'library' ? 'player' : 'library')}
+        themeTitle={view === 'player' ? theme?.title : undefined}
         isDesktop={isDesktop}
-        onNewShow={handleNewShow}
-        onAddMusic={isDesktop && theme ? handleAddMusic : undefined}
-        onExportHtml={handleExportHtml}
+        onAddMedia={isDesktop && theme && view === 'player' ? handleAddMedia : undefined}
+        onAddMusic={isDesktop && theme && view === 'player' ? handleAddMusic : undefined}
+        onExportHtml={isDesktop && theme && view === 'player' ? handleExportHtml : undefined}
       />
 
-      <div className="app-main">
-        <main className="stage">
-          <PhotoStage slide={frontSlide} index={index} transition={transition} onNext={next} onPrev={prev} />
+      {view === 'library' && isDesktop ? (
+        <Library
+          shows={themeList}
+          currentId={theme?.id}
+          onOpen={(m) => {
+            void openTheme(m)
+            setView('player')
+          }}
+          onCreate={() => void handleNewShow()}
+          onRename={(id, title) => void handleRename(id, title)}
+          onDelete={(id) => void handleDeleteShow(id)}
+        />
+      ) : (
+        <div className="app-main">
+          <main className="stage">
+            <PhotoStage slide={frontSlide} index={index} transition={transition} onNext={next} onPrev={prev} />
 
-          <Controls
-            playing={playing}
-            onTogglePlay={() => setPlaying((p) => !p)}
-            seconds={seconds}
-            onSecondsChange={setSeconds}
-            transition={transition}
-            onTransitionChange={setTransition}
-            onPrev={prev}
-            onNext={next}
-            showDescription={showDescription}
-            onToggleDescription={() => setShowDescription((v) => !v)}
-            index={index}
-            total={total}
-            disabled={total === 0}
-          />
-        </main>
+            <Controls
+              playing={playing}
+              onTogglePlay={() => setPlaying((p) => !p)}
+              seconds={seconds}
+              onSecondsChange={setSeconds}
+              transition={transition}
+              onTransitionChange={setTransition}
+              onPrev={prev}
+              onNext={next}
+              showDescription={showDescription}
+              onToggleDescription={() => setShowDescription((v) => !v)}
+              index={index}
+              total={total}
+              disabled={total === 0}
+            />
+          </main>
 
-        {isDesktop && theme ? (
-          <ShowPanel
-            theme={theme}
-            onAddMedia={() => void handleAddMedia()}
-            onAddMusic={() => void handleAddMusic()}
-            onUpdateSlide={(i, patch) => void handleUpdateSlide(i, patch)}
-            onRemoveSlide={(i) => void handleRemoveSlide(i)}
-            onRemoveMusic={(i) => void handleRemoveMusic(i)}
-          />
-        ) : (
-          <DescriptionPanel slide={frontSlide} index={index} total={total} visible={showDescription} />
-        )}
-      </div>
+          {isDesktop && theme ? (
+            <ShowPanel
+              theme={theme}
+              onAddMedia={() => void handleAddMedia()}
+              onAddMusic={() => void handleAddMusic()}
+              onUpdateSlide={(i, patch) => void handleUpdateSlide(i, patch)}
+              onRemoveSlide={(i) => void handleRemoveSlide(i)}
+              onRemoveMusic={(i) => void handleRemoveMusic(i)}
+            />
+          ) : (
+            <DescriptionPanel slide={frontSlide} index={index} total={total} visible={showDescription} />
+          )}
+        </div>
+      )}
 
       <ThemesMenu
         open={menuOpen}

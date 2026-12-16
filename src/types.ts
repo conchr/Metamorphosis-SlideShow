@@ -32,4 +32,6 @@ export interface ThemeMeta {
   id: string
   title: string
   cover?: string
+  /** Πλήθος slides (διαθέσιμο μόνο στη desktop βιβλιοθήκη). */
+  slideCount?: number
 }

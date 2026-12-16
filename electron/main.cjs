@@ -46,6 +46,7 @@ ipcMain.handle('shows:list', () => {
         return {
           id,
           title: s.title || id,
+          slideCount: (s.slides || []).length,
           cover: s.cover ? toFileUrl(path.join(showsDir(), id, 'media', s.cover)) : undefined,
         }
       } catch {
@@ -53,6 +54,7 @@ ipcMain.handle('shows:list', () => {
       }
     })
     .filter(Boolean)
+    .sort((a, b) => a.title.localeCompare(b.title, 'el'))
 })
 
 ipcMain.handle('shows:load', (_e, id) => resolveShow(readShow(id), id))

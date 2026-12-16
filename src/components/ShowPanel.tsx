@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Theme } from '../types'
+import { RichTextEditor } from './RichTextEditor'
 
 interface Props {
   theme: Theme
@@ -10,7 +11,7 @@ interface Props {
   onRemoveMusic: (index: number) => void
 }
 
-/** Δεξί panel επεξεργασίας (desktop): slides με τίτλο/περιγραφή + playlist μουσικής. */
+/** Δεξί panel επεξεργασίας (desktop): slides με τίτλο/rich text περιγραφή + playlist μουσικής. */
 export function ShowPanel({ theme, onAddMedia, onAddMusic, onUpdateSlide, onRemoveSlide, onRemoveMusic }: Props) {
   const [expanded, setExpanded] = useState<number | null>(null)
   const music = theme.music ?? []
@@ -48,11 +49,9 @@ export function ShowPanel({ theme, onAddMedia, onAddMusic, onUpdateSlide, onRemo
                   onChange={(e) => onUpdateSlide(i, { title: e.target.value })}
                   placeholder={`Τίτλος εικόνας ${i + 1}…`}
                 />
-                <textarea
-                  value={s.description ?? ''}
-                  onChange={(e) => onUpdateSlide(i, { description: e.target.value })}
-                  placeholder="Περιγραφή…"
-                  rows={3}
+                <RichTextEditor
+                  value={s.description}
+                  onSave={(html) => onUpdateSlide(i, { description: html })}
                 />
                 <button className="ghost-btn small danger" onClick={() => onRemoveSlide(i)}>
                   🗑 Διαγραφή εικόνας

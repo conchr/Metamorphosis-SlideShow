@@ -27,7 +27,11 @@ export function DescriptionPanel({ slide, index, total, visible }: Props) {
             transition={{ duration: 0.25 }}
           >
             {slide.title && <h3>{slide.title}</h3>}
-            <p>{slide.description ?? 'Δεν υπάρχει περιγραφή για αυτή τη φωτογραφία.'}</p>
+            {slide.description ? (
+              <div className="desc-rich" dangerouslySetInnerHTML={{ __html: slide.description }} />
+            ) : (
+              <p>Δεν υπάρχει περιγραφή για αυτή τη φωτογραφία.</p>
+            )}
           </motion.div>
         ) : (
           <motion.p
