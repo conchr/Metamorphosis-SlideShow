@@ -433,6 +433,199 @@ body {
   text-align: center;
 }
 
+/* ---------- Δεξί panel σύνταξης (desktop) ---------- */
+.show-panel {
+  width: 380px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid rgba(255, 255, 255, 0.07);
+  padding: 16px;
+  overflow-y: auto;
+  gap: 12px;
+}
+
+@media (max-width: 900px) {
+  .show-panel {
+    display: none;
+  }
+}
+
+.show-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.show-panel-head h2 {
+  margin: 0;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: #9db4ff;
+}
+
+.show-panel-count {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #c6d2ee;
+}
+
+.show-panel-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.show-panel-actions .small {
+  flex: 1;
+  justify-content: center;
+}
+
+.show-panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.show-panel-empty {
+  color: #7385ad;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+  padding: 10px 0;
+}
+
+.show-panel-item {
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  overflow: hidden;
+}
+
+.show-panel-item.is-open {
+  border-color: rgba(109, 139, 255, 0.45);
+}
+
+.show-panel-item-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px;
+  background: transparent;
+  border: none;
+  color: #e9edf7;
+  cursor: pointer;
+  text-align: left;
+}
+
+.show-panel-item-head:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.show-panel-item-head img {
+  width: 64px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.show-panel-item-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.show-panel-item-info strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.show-panel-item-info em {
+  font-style: normal;
+  font-size: 11px;
+  color: #9db4ff;
+}
+
+.show-panel-item-toggle {
+  color: #7385ad;
+  flex-shrink: 0;
+}
+
+.show-panel-item-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.show-panel-item-fields input,
+.show-panel-item-fields textarea {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  color: #e9edf7;
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.show-panel-item-fields input:focus,
+.show-panel-item-fields textarea:focus {
+  outline: none;
+  border-color: rgba(109, 139, 255, 0.6);
+}
+
+.ghost-btn.small.danger:hover {
+  background: rgba(255, 90, 90, 0.2);
+  border-color: rgba(255, 90, 90, 0.5);
+}
+
+.show-panel-music {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  padding-top: 10px;
+}
+
+.show-panel-music-head h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: #c6d2ee;
+}
+
+.show-panel-music-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  margin-bottom: 4px;
+}
+
+.show-panel-music-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.show-panel-empty.small {
+  font-size: 12px;
+  padding: 4px 0;
+}
+
 .controls-counter {
   font-size: 13px;
   color: #c6d2ee;

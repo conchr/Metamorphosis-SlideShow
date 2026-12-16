@@ -4,6 +4,7 @@ import { ThemesMenu } from './components/ThemesMenu'
 import { DescriptionPanel } from './components/DescriptionPanel'
 import { Controls } from './components/Controls'
 import { PhotoStage } from './components/PhotoStage'
+import { ShowPanel } from './components/ShowPanel'
 import { Editor } from './components/Editor/Editor'
 import { loadTheme, loadThemeIndex } from './theme-loader'
 import type { Theme, ThemeMeta } from './types'
@@ -123,6 +124,29 @@ export default function App() {
     if (dest) alert(`Το slideshow εξήχθη επιτυχώς στο:\n${dest}`)
   }, [theme])
 
+  // Επεξεργασία slide/μουσικής στο δεξί panel (desktop)
+  const handleUpdateSlide = useCallback(async (index: number, patch: { title?: string; description?: string }) => {
+    if (!window.desktop || !theme) return
+    await window.desktop.updateSlide(theme.id, index, patch)
+    const loaded = await window.desktop.loadShow(theme.id)
+    setTheme(loaded)
+  }, [theme])
+
+  const handleRemoveSlide = useCallback(async (index: number) => {
+    if (!window.desktop || !theme) return
+    await window.desktop.removeMedia(theme.id, 'media', index)
+    setIndex((i) => Math.min(i, Math.max(0, (theme.slides.length - 2))))
+    const loaded = await window.desktop.loadShow(theme.id)
+    setTheme(loaded)
+  }, [theme])
+
+  const handleRemoveMusic = useCallback(async (index: number) => {
+    if (!window.desktop || !theme) return
+    await window.desktop.removeMedia(theme.id, 'music', index)
+    const loaded = await window.desktop.loadShow(theme.id)
+    setTheme(loaded)
+  }, [theme])
+
   // Μουσικό playlist: αναπαραγωγή κατά σειρά σε looping
   useEffect(() => {
     setMusicTracks(theme?.music ?? [])
@@ -210,7 +234,18 @@ export default function App() {
           />
         </main>
 
-        <DescriptionPanel slide={frontSlide} index={index} total={total} visible={showDescription} />
+        {isDesktop && theme ? (
+          <ShowPanel
+            theme={theme}
+            onAddMedia={() => void handleAddMedia()}
+            onAddMusic={() => void handleAddMusic()}
+            onUpdateSlide={(i, patch) => void handleUpdateSlide(i, patch)}
+            onRemoveSlide={(i) => void handleRemoveSlide(i)}
+            onRemoveMusic={(i) => void handleRemoveMusic(i)}
+          />
+        ) : (
+          <DescriptionPanel slide={frontSlide} index={index} total={total} visible={showDescription} />
+        )}
       </div>
 
       <ThemesMenu

@@ -127,6 +127,41 @@ ipcMain.handle('shows:delete-slide', (_e, id, index) => {
   return show
 })
 
+/** Ενημέρωση τίτλου/περιγραφής ενός slide. */
+ipcMain.handle('shows:update-slide', (_e, id, index, patch) => {
+  const show = readShow(id)
+  const s = show.slides[index]
+  if (!s) return show
+  if (typeof patch.title === 'string') s.title = patch.title
+  if (typeof patch.description === 'string') s.description = patch.description
+  fs.writeFileSync(path.join(showsDir(), id, 'show.json'), JSON.stringify(show, null, 2))
+  return show
+})
+
+/** Διαγραφή μέσου: kind 'media' (slide) ή 'music' (τραγούδι playlist). */
+ipcMain.handle('shows:remove-media', (_e, id, kind, index) => {
+  const show = readShow(id)
+  const mediaDir = path.join(showsDir(), id, 'media')
+  if (kind === 'music') {
+    const mus = Array.isArray(show.music) ? show.music : show.music ? [show.music] : []
+    const [removed] = mus.splice(index, 1)
+    if (removed) {
+      const p = path.join(mediaDir, removed)
+      if (fs.existsSync(p)) fs.rmSync(p, { force: true })
+    }
+    show.music = mus
+  } else {
+    const [removed] = show.slides.splice(index, 1)
+    if (removed) {
+      const p = path.join(mediaDir, removed.src)
+      if (fs.existsSync(p)) fs.rmSync(p, { force: true })
+    }
+    show.cover = show.slides[0]?.src
+  }
+  fs.writeFileSync(path.join(showsDir(), id, 'show.json'), JSON.stringify(show, null, 2))
+  return show
+})
+
 /** Ένωση πολλών slideshow σε ένα νέο (σειρά αναπαραγωγής). */
 ipcMain.handle('shows:merge', async (_e, title, ids) => {
   const newId = `show-${Date.now()}`
