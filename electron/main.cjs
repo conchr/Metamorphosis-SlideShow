@@ -26,12 +26,13 @@ function readShow(id) {
 }
 
 function resolveShow(show, id) {
-  const base = toFileUrl(path.join(showsDir(), id, 'media'))
+  // Media μέσω του ασφαλιστούς app:// scheme (τα file:// μπλοκάρονται από το Chromium)
+  const base = `app://localhost/@media/${encodeURIComponent(id)}`
   const out = { ...show }
-  out.slides = (show.slides || []).map((s) => ({ ...s, src: `${base}/${s.src}` }))
+  out.slides = (show.slides || []).map((s) => ({ ...s, src: `${base}/${encodeURIComponent(s.src)}` }))
   if (show.music) {
     const mus = Array.isArray(show.music) ? show.music : [show.music]
-    out.music = mus.map((m) => `${base}/${m}`)
+    out.music = mus.map((m) => `${base}/${encodeURIComponent(m)}`)
   }
   return out
 }
@@ -47,7 +48,7 @@ ipcMain.handle('shows:list', () => {
           id,
           title: s.title || id,
           slideCount: (s.slides || []).length,
-          cover: s.cover ? toFileUrl(path.join(showsDir(), id, 'media', s.cover)) : undefined,
+          cover: s.cover ? `app://localhost/@media/${encodeURIComponent(id)}/${encodeURIComponent(s.cover)}` : undefined,
         }
       } catch {
         return null
@@ -332,10 +333,26 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  // Εξυπηρέτηση αρχείων από το scheme app:// (φάκελος dist/)
+  // Εξυπηρέτηση αρχείων από το scheme app:// (φάκελος dist/ + media slideshow)
   protocol.handle('app', (request) => {
     const u = new URL(request.url)
-    let filePath = path.join(distDir(), decodeURIComponent(u.pathname))
+    const p = decodeURIComponent(u.pathname)
+
+    // Media slideshow: app://localhost/@media/<id>/<file>
+    if (p.startsWith('/@media/')) {
+      const rest = p.slice('/@media/'.length)
+      const slash = rest.indexOf('/')
+      if (slash < 0) return new Response('Not found', { status: 404 })
+      const sid = rest.slice(0, slash)
+      const file = rest.slice(slash + 1)
+      const fp = path.join(showsDir(), sid, 'media', file)
+      if (!fp.startsWith(showsDir()) || !fs.existsSync(fp) || fs.statSync(fp).isDirectory()) {
+        return new Response('Not found', { status: 404 })
+      }
+      return net.fetch(pathToFileURL(fp).toString())
+    }
+
+    let filePath = path.join(distDir(), p)
     // Ασφάλεια: εξυπηρέτηση μόνο από τον φάκελο dist
     if (!filePath.startsWith(distDir())) {
       return new Response('Forbidden', { status: 403 })
