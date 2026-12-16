@@ -9,12 +9,19 @@ interface Props {
   onUpdateSlide: (index: number, patch: { title?: string; description?: string }) => void
   onRemoveSlide: (index: number) => void
   onRemoveMusic: (index: number) => void
+  /** Επιλογή εικόνας για προβολή στα αριστερά όταν πατηθεί. */
+  onSelectSlide?: (index: number) => void
 }
 
 /** Δεξί panel επεξεργασίας (desktop): slides με τίτλο/rich text περιγραφή + playlist μουσικής. */
-export function ShowPanel({ theme, onAddMedia, onAddMusic, onUpdateSlide, onRemoveSlide, onRemoveMusic }: Props) {
+export function ShowPanel({ theme, onAddMedia, onAddMusic, onUpdateSlide, onRemoveSlide, onRemoveMusic, onSelectSlide }: Props) {
   const [expanded, setExpanded] = useState<number | null>(null)
   const music = theme.music ?? []
+
+  const toggleItem = (i: number) => {
+    setExpanded(expanded === i ? null : i)
+    onSelectSlide?.(i)
+  }
 
   return (
     <aside className="show-panel glass">
@@ -34,7 +41,7 @@ export function ShowPanel({ theme, onAddMedia, onAddMusic, onUpdateSlide, onRemo
         )}
         {theme.slides.map((s, i) => (
           <div key={`${s.src}-${i}`} className={`show-panel-item${expanded === i ? ' is-open' : ''}`}>
-            <button className="show-panel-item-head" onClick={() => setExpanded(expanded === i ? null : i)}>
+            <button className="show-panel-item-head" onClick={() => toggleItem(i)}>
               <img src={s.src} alt="" loading="lazy" />
               <span className="show-panel-item-info">
                 <strong>{i + 1}. {s.title || `Εικόνα ${i + 1}`}</strong>

@@ -343,6 +343,7 @@ export default function App() {
               onUpdateSlide={(i, patch) => void handleUpdateSlide(i, patch)}
               onRemoveSlide={(i) => void handleRemoveSlide(i)}
               onRemoveMusic={(i) => void handleRemoveMusic(i)}
+              onSelectSlide={setIndex}
             />
           ) : (
             <DescriptionPanel slide={frontSlide} index={index} total={total} visible={showDescription} />
