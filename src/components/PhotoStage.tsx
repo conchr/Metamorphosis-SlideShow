@@ -11,6 +11,8 @@ interface Props {
   onPrev: () => void
   /** Αν οριστεί, η κενή κατάσταση δείχνει μεγάλο κουμπί εισαγωγής εικόνων. */
   onAddMedia?: () => void
+  /** Αν οριστεί, η κενή κατάσταση δείχνει κουμπί δημιουργίας new slideshow. */
+  onCreateShow?: () => void
 }
 
 const SWIPE_THRESHOLD = 70
@@ -22,7 +24,7 @@ const SWIPE_THRESHOLD = 70
  * - Σύρσιμο αριστερά → επόμενη, δεξιά → προηγούμενη
  * - Το εφέ μετάβασης επιλέγεται από τη ράβδο ελέγχου (ή τυχαίο)
  */
-export function PhotoStage({ slide, index, transition, onNext, onPrev, onAddMedia }: Props) {
+export function PhotoStage({ slide, index, transition, onNext, onPrev, onAddMedia, onCreateShow }: Props) {
   const [dragX, setDragX] = useState(0)
   const [direction, setDirection] = useState(1)
   const dragRef = useRef<{ startX: number; dx: number; moved: number } | null>(null)
@@ -111,16 +113,25 @@ export function PhotoStage({ slide, index, transition, onNext, onPrev, onAddMedi
         ) : (
           <div className="stage-empty">
             <p style={{ fontSize: 40 }}>🖼</p>
-            <p>Αυτό το slideshow είναι άδειο.</p>
-            {onAddMedia ? (
-              <button className="primary-btn" style={{ fontSize: 16, padding: '12px 24px' }} onClick={onAddMedia}>
-                ＋ Προσθήκη εικόνων / βίντεο
-              </button>
+            {onCreateShow ? (
+              <>
+                <p>Δεν έχετε slideshow ακόμη.</p>
+                <button className="primary-btn" style={{ fontSize: 16, padding: '12px 24px' }} onClick={onCreateShow}>
+                  ＋ Δημιουργία new slideshow
+                </button>
+                <p className="stage-empty-hint">
+                  Μετά πατήστε «🖼 Προσθήκη εικόνων» στο δεξί panel για εισαγωγή φωτογραφιών.
+                </p>
+              </>
+            ) : onAddMedia ? (
+              <>
+                <p>Αυτό το slideshow είναι άδειο.</p>
+                <button className="primary-btn" style={{ fontSize: 16, padding: '12px 24px' }} onClick={onAddMedia}>
+                  ＋ Προσθήκη εικόνων / βίντεο
+                </button>
+              </>
             ) : (
-              <p className="stage-empty-hint">
-                Πατήστε «🖼 Προσθήκη εικόνων» πάνω δεξιά,
-                ή επιλέξτε ένα slideshow από το μενού ☰.
-              </p>
+              <p>Δεν υπάρχει slideshow αυτή τη στιγμή.</p>
             )}
           </div>
         )}

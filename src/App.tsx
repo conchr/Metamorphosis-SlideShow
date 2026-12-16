@@ -40,14 +40,15 @@ export default function App() {
 
   const openTheme = useCallback(async (meta: ThemeMeta) => {
     try {
-      const t = await loadTheme(meta)
+      // ΣΕ desktop: φόρτωση μέσω Electron API (τα shows δεν είναι themes του web)
+      const t = isDesktop && window.desktop ? await window.desktop.loadShow(meta.id) : await loadTheme(meta)
       setTheme(t)
       setIndex(0)
       setMenuOpen(false)
     } catch (err) {
       console.error(err)
     }
-  }, [])
+  }, [isDesktop])
 
   const refreshList = useCallback(async () => {
     const list = isDesktop && window.desktop ? await window.desktop.listShows() : await loadThemeIndex()
@@ -59,10 +60,15 @@ export default function App() {
   useEffect(() => {
     refreshList()
       .then((list) => {
-        if (list.length > 0) void openTheme(list[0])
+        if (list.length > 0) {
+          void openTheme(list[0])
+        } else if (isDesktop) {
+          // Χωρίς slideshow βιβλιοθήκη: απευθείας στη σελίδα βιβλιοθήκης
+          setView('library')
+        }
       })
       .catch((err) => console.error(err))
-  }, [refreshList, openTheme])
+  }, [refreshList, openTheme, isDesktop])
 
   // Desktop: νέο (άδειο) slideshow — από τη σελίδα βιβλιοθήκης, με αυτόματο άνοιγμα
   const handleNewShow = useCallback(async () => {
@@ -219,9 +225,9 @@ export default function App() {
         onOpenLibrary={() => setView(view === 'library' ? 'player' : 'library')}
         themeTitle={view === 'player' ? theme?.title : undefined}
         isDesktop={isDesktop}
-        onAddMedia={isDesktop && theme && view === 'player' ? handleAddMedia : undefined}
-        onAddMusic={isDesktop && theme && view === 'player' ? handleAddMusic : undefined}
-        onExportHtml={isDesktop && theme && view === 'player' ? handleExportHtml : undefined}
+        onAddMedia={isDesktop && theme ? handleAddMedia : undefined}
+        onAddMusic={isDesktop && theme ? handleAddMusic : undefined}
+        onExportHtml={isDesktop && theme ? handleExportHtml : undefined}
       />
 
       {view === 'library' && isDesktop ? (
@@ -245,7 +251,8 @@ export default function App() {
               transition={transition}
               onNext={next}
               onPrev={prev}
-              onAddMedia={isDesktop && theme && total === 0 ? handleAddMedia : undefined}
+              onAddMedia={isDesktop && theme ? handleAddMedia : undefined}
+              onCreateShow={isDesktop && !theme ? handleNewShow : undefined}
             />
 
             <Controls
