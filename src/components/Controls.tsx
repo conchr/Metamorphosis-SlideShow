@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { RANDOM_LABEL, TRANSITIONS, type TransitionSetting } from '../transitions'
 
 interface Props {
@@ -22,6 +23,10 @@ export function Controls({
   transition, onTransitionChange,
   onPrev, onNext, showDescription, onToggleDescription, index, total, disabled,
 }: Props) {
+  const [effectsOpen, setEffectsOpen] = useState(false)
+  const currentLabel =
+    transition === 'random' ? `🎲 ${RANDOM_LABEL}` : (TRANSITIONS.find((t) => t.id === transition)?.label ?? 'Εφέ')
+
   const toggleFullscreen = () => {
     if (document.fullscreenElement) void document.exitFullscreen()
     else void document.documentElement.requestFullscreen()
@@ -55,21 +60,43 @@ export function Controls({
         <em>{seconds}δ/φωτο</em>
       </label>
 
-      <label className="speed-control">
-        <span>Εφέ</span>
-        <select
-          className="transition-select"
-          value={transition}
-          onChange={(e) => onTransitionChange(e.target.value as TransitionSetting)}
-          disabled={disabled}
+      <div className="effects-dropdown">
+        <button
+          className="ghost-btn small"
+          onClick={() => setEffectsOpen((v) => !v)}
           title="Εφέ μετάβασης από εικόνα σε εικόνα"
         >
-          {TRANSITIONS.map((t) => (
-            <option key={t.id} value={t.id}>{t.label}</option>
-          ))}
-          <option value="random">🎲 {RANDOM_LABEL}</option>
-        </select>
-      </label>
+          ✨ {currentLabel} ▾
+        </button>
+        {effectsOpen && (
+          <>
+            <div className="effects-backdrop" onClick={() => setEffectsOpen(false)} />
+            <div className="effects-list">
+              {TRANSITIONS.map((t) => (
+                <button
+                  key={t.id}
+                  className={`effects-option${transition === t.id ? ' is-active' : ''}`}
+                  onClick={() => {
+                    onTransitionChange(t.id)
+                    setEffectsOpen(false)
+                  }}
+                >
+                  {t.label}
+                </button>
+              ))}
+              <button
+                className={`effects-option${transition === 'random' ? ' is-active' : ''}`}
+                onClick={() => {
+                  onTransitionChange('random')
+                  setEffectsOpen(false)
+                }}
+              >
+                🎲 {RANDOM_LABEL}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
 
       <button
         className={`ghost-btn small${showDescription ? ' is-active' : ''}`}

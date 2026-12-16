@@ -6,6 +6,7 @@ export interface DesktopApi {
   listShows: () => Promise<ThemeMeta[]>
   loadShow: (id: string) => Promise<Theme>
   createShow: () => Promise<string | null>
+  renameShow: (id: string, title: string) => Promise<string>
   deleteShow: (id: string) => Promise<boolean>
   exportHtml: (id: string) => Promise<string | null>
 }

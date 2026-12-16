@@ -54,6 +54,14 @@ ipcMain.handle('shows:list', () => {
 
 ipcMain.handle('shows:load', (_e, id) => resolveShow(readShow(id), id))
 
+ipcMain.handle('shows:rename', (_e, id, title) => {
+  const p = path.join(showsDir(), id, 'show.json')
+  const show = JSON.parse(fs.readFileSync(p, 'utf8'))
+  show.title = String(title).trim() || show.title
+  fs.writeFileSync(p, JSON.stringify(show, null, 2))
+  return show.title
+})
+
 ipcMain.handle('shows:create', async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog({
     title: 'Επιλέξτε φωτογραφίες, μουσική και βίντεο',

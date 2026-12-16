@@ -25,6 +25,7 @@ export default function App() {
     const saved = localStorage.getItem(TRANSITION_STORAGE_KEY)
     return (saved as TransitionSetting) || 'slide'
   })
+  const [renameId, setRenameId] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
 
   // Αποθήκευση επιλογής εφέ
@@ -58,7 +59,7 @@ export default function App() {
       .catch((err) => console.error(err))
   }, [refreshList, openTheme])
 
-  // Desktop: νέο slideshow (chooser αρχείων) και Exchange HTML
+  // Desktop: νέο slideshow (chooser αρχείων) και Export HTML
   const handleNewShow = useCallback(async () => {
     if (!window.desktop) return
     const id = await window.desktop.createShow()
@@ -66,7 +67,17 @@ export default function App() {
     const list = await refreshList()
     const meta = list.find((m) => m.id === id)
     if (meta) await openTheme(meta)
+    // Ανοιγμα μενού για ονομασία του new slideshow
+    setMenuOpen(true)
+    setRenameId(id)
   }, [refreshList, openTheme])
+
+  const handleRename = useCallback(async (id: string, title: string) => {
+    if (!window.desktop) return
+    await window.desktop.renameShow(id, title)
+    setTheme((t) => (t && t.id === id ? { ...t, title } : t))
+    await refreshList()
+  }, [refreshList])
 
   const handleExportHtml = useCallback(async () => {
     if (!window.desktop || !theme) return
@@ -161,7 +172,10 @@ export default function App() {
         themes={themeList}
         currentId={theme?.id}
         onSelect={(m) => void openTheme(m)}
-        onClose={() => setMenuOpen(false)}
+        onClose={() => { setMenuOpen(false); setRenameId(null) }}
+        onRename={isDesktop ? handleRename : undefined}
+        renameId={renameId}
+        onRenameDone={() => setRenameId(null)}
       />
 
       <Editor
