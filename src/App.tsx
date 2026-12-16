@@ -163,6 +163,60 @@ export default function App() {
     setTheme(loaded)
   }, [theme])
 
+  // Drag & drop: ρίψη αρχείων στο παράθυρο → αυτόματη εισαγωγή (ήχος → playlist, εικόνα/βίντεο → slides)
+  const [dropActive, setDropActive] = useState(false)
+  const dragCounter = useRef(0)
+
+  useEffect(() => {
+    const onDragOver = (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+    const onDragEnter = (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      if (!e.dataTransfer?.types.includes('Files')) return
+      dragCounter.current += 1
+      setDropActive(true)
+    }
+    const onDragLeave = (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      dragCounter.current = Math.max(0, dragCounter.current - 1)
+      if (dragCounter.current === 0) setDropActive(false)
+    }
+    const onDrop = async (e: DragEvent) => {
+      e.preventDefault()
+      e.stopPropagation()
+      dragCounter.current = 0
+      setDropActive(false)
+      if (!window.desktop || !theme || !e.dataTransfer?.files.length) return
+      const paths: string[] = []
+      for (const file of Array.from(e.dataTransfer.files)) {
+        const p = window.desktop.getPath(file)
+        if (p) paths.push(p)
+      }
+      if (!paths.length) return
+      const AUDIO = ['.mp3', '.wav', '.m4a', '.ogg', '.flac']
+      const musicPaths = paths.filter((p) => AUDIO.includes(p.slice(p.lastIndexOf('.')).toLowerCase()))
+      const mediaPaths = paths.filter((p) => !musicPaths.includes(p))
+      if (musicPaths.length) await window.desktop.addPaths(theme.id, 'music', musicPaths)
+      if (mediaPaths.length) await window.desktop.addPaths(theme.id, 'media', mediaPaths)
+      await reloadCurrent()
+    }
+
+    window.addEventListener('dragover', onDragOver)
+    window.addEventListener('dragenter', onDragEnter)
+    window.addEventListener('dragleave', onDragLeave)
+    window.addEventListener('drop', onDrop)
+    return () => {
+      window.removeEventListener('dragover', onDragOver)
+      window.removeEventListener('dragenter', onDragEnter)
+      window.removeEventListener('dragleave', onDragLeave)
+      window.removeEventListener('drop', onDrop)
+    }
+  }, [theme, reloadCurrent])
+
   // Μουσικό playlist: αναπαραγωγή κατά σειρά σε looping
   useEffect(() => {
     setMusicTracks(theme?.music ?? [])
@@ -216,6 +270,15 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      {dropActive && (
+        <div className="drop-overlay">
+          <div className="drop-box">
+            <p style={{ fontSize: 44 }}>📥</p>
+            <p><strong>Απελευθερώστε τα αρχεία εδώ</strong></p>
+            <p className="drop-hint">Εικόνες/βίντεο → slideshow · Μουσική → playlist</p>
+          </div>
+        </div>
+      )}
       <audio
         ref={audioRef}
         onEnded={() => setMusicIndex((i) => (musicTracks.length > 0 ? (i + 1) % musicTracks.length : 0))}

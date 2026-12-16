@@ -8,12 +8,14 @@ export interface DesktopApi {
   createShow: () => Promise<string | null>
   renameShow: (id: string, title: string) => Promise<string>
   addMedia: (id: string, kind: 'media' | 'music') => Promise<Theme | null>
+  addPaths: (id: string, kind: 'media' | 'music', paths: string[]) => Promise<Theme | null>
   deleteSlide: (id: string, index: number) => Promise<Theme>
   updateSlide: (id: string, index: number, patch: { title?: string; description?: string }) => Promise<Theme>
   removeMedia: (id: string, kind: 'media' | 'music', index: number) => Promise<Theme>
   mergeShows: (title: string, ids: string[]) => Promise<string | null>
   deleteShow: (id: string) => Promise<boolean>
   exportHtml: (id: string) => Promise<string | null>
+  getPath: (file: File) => string | null
 }
 
 declare global {
