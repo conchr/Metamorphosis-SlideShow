@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Slide } from '../types'
+import { pickRandom, type TransitionSetting, getTransitionVariants } from '../transitions'
 
 interface Props {
   slide?: Slide
   index: number
+  transition: TransitionSetting
   onNext: () => void
   onPrev: () => void
 }
@@ -16,11 +18,20 @@ const SWIPE_THRESHOLD = 70
  * μεγαλύτερη, χωρίς σκιές ή γειτονικές εικόνες.
  * - Κλικ (χωρίς σύρσιμο) → αυστηρά επόμενη
  * - Σύρσιμο αριστερά → επόμενη, δεξιά → προηγούμενη
+ * - Το εφέ μετάβασης επιλέγεται από τη ράβδο ελέγχου (ή τυχαίο)
  */
-export function PhotoStage({ slide, index, onNext, onPrev }: Props) {
+export function PhotoStage({ slide, index, transition, onNext, onPrev }: Props) {
   const [dragX, setDragX] = useState(0)
   const [direction, setDirection] = useState(1)
   const dragRef = useRef<{ startX: number; dx: number; moved: number } | null>(null)
+
+  // Καθορισμός εφέ για την τρέχουσα μετάβαση (σταθερό σε κάθε αλλαγή δείκτη)
+  const currentTransition = useMemo(
+    () => (transition === 'random' ? pickRandom() : transition),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [transition, index],
+  )
+  const variants = getTransitionVariants(currentTransition, direction)
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     dragRef.current = { startX: e.clientX, dx: 0, moved: 0 }
@@ -70,11 +81,9 @@ export function PhotoStage({ slide, index, onNext, onPrev }: Props) {
           <motion.div
             key={index}
             className="stage-photo-wrap"
-            custom={direction}
-            initial={{ x: direction * 130, opacity: 0, scale: 0.985 }}
-            animate={{ x: 0, opacity: 1, scale: 1 }}
-            exit={{ x: -direction * 130, opacity: 0, scale: 0.985 }}
-            transition={{ duration: 0.32, ease: [0.25, 0.1, 0.25, 1] }}
+            initial={variants.initial}
+            animate={variants.animate}
+            exit={variants.exit}
           >
             <img
               src={slide.src}

@@ -1,8 +1,12 @@
+import { RANDOM_LABEL, TRANSITIONS, type TransitionSetting } from '../transitions'
+
 interface Props {
   playing: boolean
   onTogglePlay: () => void
   seconds: number
   onSecondsChange: (value: number) => void
+  transition: TransitionSetting
+  onTransitionChange: (value: TransitionSetting) => void
   onPrev: () => void
   onNext: () => void
   showDescription: boolean
@@ -12,9 +16,10 @@ interface Props {
   disabled?: boolean
 }
 
-/** Κάτω ράβδος ελέγχου: play/παύση, ταχύτητα, prev/next, μετρητής, περιγραφή, πλήρης οθόνη. */
+/** Κάτω ράβδος ελέγχου: play/παύση, ταχύτητα, εφέ, prev/next, μετρητής, περιγραφή, πλήρης οθόνη. */
 export function Controls({
   playing, onTogglePlay, seconds, onSecondsChange,
+  transition, onTransitionChange,
   onPrev, onNext, showDescription, onToggleDescription, index, total, disabled,
 }: Props) {
   const toggleFullscreen = () => {
@@ -48,6 +53,22 @@ export function Controls({
           disabled={disabled}
         />
         <em>{seconds}δ/φωτο</em>
+      </label>
+
+      <label className="speed-control">
+        <span>Εφέ</span>
+        <select
+          className="transition-select"
+          value={transition}
+          onChange={(e) => onTransitionChange(e.target.value as TransitionSetting)}
+          disabled={disabled}
+          title="Εφέ μετάβασης από εικόνα σε εικόνα"
+        >
+          {TRANSITIONS.map((t) => (
+            <option key={t.id} value={t.id}>{t.label}</option>
+          ))}
+          <option value="random">🎲 {RANDOM_LABEL}</option>
+        </select>
       </label>
 
       <button

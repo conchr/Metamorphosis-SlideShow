@@ -7,6 +7,9 @@ import { PhotoStage } from './components/PhotoStage'
 import { Editor } from './components/Editor/Editor'
 import { loadTheme, loadThemeIndex } from './theme-loader'
 import type { Theme, ThemeMeta } from './types'
+import type { TransitionSetting } from './transitions'
+
+const TRANSITION_STORAGE_KEY = 'metamorphosis-transition'
 
 export default function App() {
   const [themeList, setThemeList] = useState<ThemeMeta[]>([])
@@ -17,6 +20,15 @@ export default function App() {
   const [index, setIndex] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [seconds, setSeconds] = useState(4)
+  const [transition, setTransition] = useState<TransitionSetting>(() => {
+    const saved = localStorage.getItem(TRANSITION_STORAGE_KEY)
+    return (saved as TransitionSetting) || 'slide'
+  })
+
+  // Αποθήκευση επιλογής εφέ
+  useEffect(() => {
+    localStorage.setItem(TRANSITION_STORAGE_KEY, transition)
+  }, [transition])
 
   const openTheme = useCallback(async (meta: ThemeMeta) => {
     try {
@@ -78,13 +90,15 @@ export default function App() {
 
       <div className="app-main">
         <main className="stage">
-          <PhotoStage slide={frontSlide} index={index} onNext={next} onPrev={prev} />
+          <PhotoStage slide={frontSlide} index={index} transition={transition} onNext={next} onPrev={prev} />
 
           <Controls
             playing={playing}
             onTogglePlay={() => setPlaying((p) => !p)}
             seconds={seconds}
             onSecondsChange={setSeconds}
+            transition={transition}
+            onTransitionChange={setTransition}
             onPrev={prev}
             onNext={next}
             showDescription={showDescription}
