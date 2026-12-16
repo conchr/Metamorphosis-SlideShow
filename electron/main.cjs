@@ -1,4 +1,4 @@
-﻿const { app, BrowserWindow, ipcMain, dialog, protocol, net } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, protocol, net } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const { pathToFileURL } = require('url')
@@ -79,25 +79,52 @@ ipcMain.handle('shows:create', async () => {
   return id
 })
 
-/** Κοινή λογική εισαγωγής μέσων από Paths (χρησιμοποιείται από dialog και drag&drop). */
+/** Ανάπτυξη φάκελου → αρχεία μέσων (έως 2 βάθη), φιλτραρισμένα ανά kind. */
+function collectFromDir(dir, kind, out, depth = 0) {
+  if (depth > 2) return
+  let entries
+  try {
+    entries = fs.readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return
+  }
+  for (const ent of entries) {
+    const fp = path.join(dir, ent.name)
+    if (ent.isDirectory()) {
+      collectFromDir(fp, kind, out, depth + 1)
+    } else {
+      const ext = path.extname(ent.name).toLowerCase()
+      const ok = kind === 'music' ? AUDIO_EXT.includes(ext) : IMAGE_EXT.includes(ext) || VIDEO_EXT.includes(ext)
+      if (ok) out.push(fp)
+    }
+  }
+}
+
+/** Κοινή λογική εισαγωγής μέσων. Δέχεται αρχεία ΚΑΙ φακέλους (μαζική εισαγωγή). */
 function addMediaFromPaths(id, kind, filePaths) {
   const show = readShow(id)
   const mediaDir = path.join(showsDir(), id, 'media')
   fs.mkdirSync(mediaDir, { recursive: true })
 
+  const sources = []
+  for (const f of filePaths) {
+    if (!f) continue
+    try {
+      if (!fs.existsSync(f)) continue
+      if (fs.statSync(f).isDirectory()) {
+        collectFromDir(f, kind, sources)
+      } else {
+        sources.push(f)
+      }
+    } catch {
+      /* ignore */
+    }
+  }
+
   let counter = show.slides.length + (Array.isArray(show.music) ? show.music.length : show.music ? 1 : 0)
   let added = 0
 
-  for (const f of filePaths) {
-    let src
-    try {
-      src = Array.isArray(f) ? f[1] : f // webUtils.getPathForFile ممکن να γυρίσει [path]
-      if (typeof f === 'object' && f.path) src = f.path
-    } catch {
-      src = String(f)
-    }
-    if (!src || !fs.existsSync(src) || fs.statSync(src).isDirectory()) continue
-
+  for (const src of sources) {
     const ext = path.extname(src).toLowerCase()
     if (kind === 'music') {
       if (!AUDIO_EXT.includes(ext)) continue
@@ -124,32 +151,45 @@ function addMediaFromPaths(id, kind, filePaths) {
   return { added, show: added > 0 ? show : null }
 }
 
-/** Προσθήκη μέσων σε υπάρχον slideshow: kind 'media' (φωτογραφίες/βίντεο) ή 'music' (playlist). */
+// Θυμάται τον τελευταίο φάκελο που χρησιμοποίησε ο χρήστης
+const lastPathFile = () => path.join(app.getPath('userData'), 'dialog-last.json')
+function getLastDir() {
+  try {
+    const j = JSON.parse(fs.readFileSync(lastPathFile(), 'utf8'))
+    return j.dir && fs.existsSync(j.dir) ? j.dir : undefined
+  } catch {
+    return undefined
+  }
+}
+function setLastDir(dir) {
+  try {
+    fs.writeFileSync(lastPathFile(), JSON.stringify({ dir }))
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Προσθήκη μέσων: ΧΩΡΙΣ φίλτρα extensions (αυτά «τρώνουν» αρχεία σε ορισμένα Windows) — δέχεται και ΦΑΚΕΛΛΟΥΣ. */
 ipcMain.handle('shows:add-media', async (event, id, kind) => {
-  // Το dialog ανοίγει ΜΠΡΟΣΤΑ από το παράθυρο της εφαρμογής
   const parent = BrowserWindow.fromWebContents(event.sender)
-  const allExt = [...IMAGE_EXT, ...VIDEO_EXT, ...AUDIO_EXT]
   const options = {
-    title: kind === 'music' ? 'Επιλέξτε τραγούδια για το playlist' : 'Επιλέξτε φωτογραφίες / βίντεο',
+    title: kind === 'music' ? 'Επιλέξτε τραγούδια ή ολόκληρο φάκελο' : 'Επιλέξτε φωτογραφίες/βίντεο ή ολόκληρο φάκελο',
     buttonLabel: 'Εισαγωγή',
-    defaultPath: app.getPath('pictures'),
-    properties: ['openFile', 'multiSelections'],
-    filters: [
-      { name: 'Όλα τα μέσα (εικόνες, βίντεο, ήχος)', extensions: allExt },
-      { name: 'Εικόνες', extensions: IMAGE_EXT },
-      { name: 'Βίντεο', extensions: VIDEO_EXT },
-      { name: 'Μουσική', extensions: AUDIO_EXT },
-      { name: 'Όλα τα αρχεία', extensions: ['*'] },
-    ],
+    defaultPath: getLastDir() ?? (kind === 'music' ? app.getPath('music') : app.getPath('pictures')),
+    properties: ['openFile', 'openDirectory', 'multiSelections'],
   }
   const { canceled, filePaths } = parent ? await dialog.showOpenDialog(parent, options) : await dialog.showOpenDialog(options)
   if (canceled || !filePaths.length) return null
 
+  try {
+    setLastDir(path.dirname(filePaths[0]))
+  } catch {
+    /* ignore */
+  }
+
   const { added, show } = addMediaFromPaths(id, kind, filePaths)
   return added > 0 ? show : null
-})
-
-/** Εισαγωγή μέσων από drag&drop (paths από το preload). */
+})/** Εισαγωγή μέσων από drag&drop (paths από το preload). */
 ipcMain.handle('shows:add-paths', (_e, id, kind, paths) => {
   if (!Array.isArray(paths) || !paths.length) return null
   const { added, show } = addMediaFromPaths(id, kind, paths)
