@@ -6,6 +6,9 @@ contextBridge.exposeInMainWorld('desktop', {
   loadShow: (id) => ipcRenderer.invoke('shows:load', id),
   createShow: () => ipcRenderer.invoke('shows:create'),
   renameShow: (id, title) => ipcRenderer.invoke('shows:rename', id, title),
+  addMedia: (id, kind) => ipcRenderer.invoke('shows:add-media', id, kind),
+  deleteSlide: (id, index) => ipcRenderer.invoke('shows:delete-slide', id, index),
+  mergeShows: (title, ids) => ipcRenderer.invoke('shows:merge', title, ids),
   deleteShow: (id) => ipcRenderer.invoke('shows:delete', id),
   exportHtml: (id) => ipcRenderer.invoke('export:html', id),
 })

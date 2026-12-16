@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, protocol, net } = require('electron')
+﻿const { app, BrowserWindow, ipcMain, dialog, protocol, net } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const { pathToFileURL } = require('url')
@@ -29,7 +29,10 @@ function resolveShow(show, id) {
   const base = toFileUrl(path.join(showsDir(), id, 'media'))
   const out = { ...show }
   out.slides = (show.slides || []).map((s) => ({ ...s, src: `${base}/${s.src}` }))
-  if (show.music) out.music = `${base}/${show.music}`
+  if (show.music) {
+    const mus = Array.isArray(show.music) ? show.music : [show.music]
+    out.music = mus.map((m) => `${base}/${m}`)
+  }
   return out
 }
 
@@ -63,49 +66,108 @@ ipcMain.handle('shows:rename', (_e, id, title) => {
 })
 
 ipcMain.handle('shows:create', async () => {
+  // Δημιουργεί άδειο slideshow — η ονομασία δίνεται στο μενού (rename) (rename)
+  const id = `show-${Date.now()}`
+  fs.mkdirSync(path.join(showsDir(), id, 'media'), { recursive: true })
+  fs.writeFileSync(
+    path.join(showsDir(), id, 'show.json'),
+    JSON.stringify({ id, title: 'Νέο slideshow', slides: [], music: [] }, null, 2),
+  )
+  return id
+})
+
+/** Προσθήκη μέσων σε υπάρχον slideshow: kind 'media' (φωτογραφίες/βίντεο) ή 'music' (playlist). */
+ipcMain.handle('shows:add-media', async (_e, id, kind) => {
+  const filters =
+    kind === 'music'
+      ? [{ name: 'Μουσική', extensions: AUDIO_EXT }]
+      : [{ name: 'Φωτογραφίες & βίντεο', extensions: [...IMAGE_EXT, ...VIDEO_EXT] }]
   const { canceled, filePaths } = await dialog.showOpenDialog({
-    title: 'Επιλέξτε φωτογραφίες, μουσική και βίντεο',
+    title: kind === 'music' ? 'Επιλέξτε τραγούδια για το playlist' : 'Επιλέξτε φωτογραφίες / βίντεο',
     properties: ['openFile', 'multiSelections'],
-    filters: [
-      { name: 'Μέσα (φωτογραφίες, μουσική, βίντεο)', extensions: [...IMAGE_EXT, ...AUDIO_EXT, ...VIDEO_EXT] },
-    ],
+    filters,
   })
   if (canceled || !filePaths.length) return null
 
-  const id = `show-${Date.now()}`
+  const show = readShow(id)
   const mediaDir = path.join(showsDir(), id, 'media')
   fs.mkdirSync(mediaDir, { recursive: true })
 
-  let photoCount = 0
-  let music
-  const slides = []
+  let counter = show.slides.length + (show.music ? (Array.isArray(show.music) ? show.music.length : 1) : 0)
 
   for (const f of filePaths) {
     const ext = path.extname(f).toLowerCase()
-    if (AUDIO_EXT.includes(ext)) {
-      if (!music) {
-        music = `music${ext}`
-        fs.copyFileSync(f, path.join(mediaDir, music))
-      }
-      continue
+    if (kind === 'music') {
+      if (!AUDIO_EXT.includes(ext)) continue
+      const name = `music-${String(counter).padStart(3, '0')}${ext}`
+      counter++
+      fs.copyFileSync(f, path.join(mediaDir, name))
+      const current = Array.isArray(show.music) ? show.music : show.music ? [show.music] : []
+      show.music = [...current, name]
+    } else {
+      if (!IMAGE_EXT.includes(ext) && !VIDEO_EXT.includes(ext)) continue
+      const name = `${String(counter).padStart(3, '0')}${ext}`
+      counter++
+      fs.copyFileSync(f, path.join(mediaDir, name))
+      show.slides.push({ src: name, type: VIDEO_EXT.includes(ext) ? 'video' : 'photo' })
+      if (!show.cover) show.cover = name
     }
-    if (!IMAGE_EXT.includes(ext) && !VIDEO_EXT.includes(ext)) continue
-    const name = `${String(photoCount).padStart(3, '0')}${ext}`
-    fs.copyFileSync(f, path.join(mediaDir, name))
-    photoCount++
-    slides.push({ src: name, type: VIDEO_EXT.includes(ext) ? 'video' : 'photo' })
   }
 
-  if (!slides.length) {
-    fs.rmSync(mediaDir, { recursive: true, force: true })
-    return null
+  fs.writeFileSync(path.join(showsDir(), id, 'show.json'), JSON.stringify(show, null, 2))
+  return show
+})
+
+ipcMain.handle('shows:delete-slide', (_e, id, index) => {
+  const show = readShow(id)
+  if (index < 0 || index >= show.slides.length) return show
+  show.slides.splice(index, 1)
+  if (show.cover && show.slides.length === 0) delete show.cover
+  fs.writeFileSync(path.join(showsDir(), id, 'show.json'), JSON.stringify(show, null, 2))
+  return show
+})
+
+/** Ένωση πολλών slideshow σε ένα νέο (σειρά αναπαραγωγής). */
+ipcMain.handle('shows:merge', async (_e, title, ids) => {
+  const newId = `show-${Date.now()}`
+  const mediaDir = path.join(showsDir(), newId, 'media')
+  fs.mkdirSync(mediaDir, { recursive: true })
+
+  const slides = []
+  const music = []
+  let counter = 0
+
+  for (const sid of ids) {
+    let show
+    try {
+      show = readShow(sid)
+    } catch {
+      continue
+    }
+    const srcMedia = path.join(showsDir(), sid, 'media')
+    for (const s of show.slides || []) {
+      const ext = path.extname(s.src).toLowerCase()
+      const name = `${String(counter).padStart(3, '0')}${ext}`
+      counter++
+      const src = path.join(srcMedia, s.src)
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(mediaDir, name))
+      slides.push({ src: name, type: s.type, title: s.title, description: s.description })
+    }
+    const mus = Array.isArray(show.music) ? show.music : show.music ? [show.music] : []
+    for (const m of mus) {
+      const name = `m-${String(counter).padStart(3, '0')}${path.extname(m).toLowerCase()}`
+      counter++
+      const src = path.join(srcMedia, m)
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(mediaDir, name))
+      music.push(name)
+    }
   }
 
   fs.writeFileSync(
-    path.join(showsDir(), id, 'show.json'),
-    JSON.stringify({ id, title: 'Νέο slideshow', cover: slides[0].src, slides, music }, null, 2),
+    path.join(showsDir(), newId, 'show.json'),
+    JSON.stringify({ id: newId, title: title || 'Σύνθετο slideshow', cover: slides[0]?.src, slides, music }, null, 2),
   )
-  return id
+  return newId
 })
 
 ipcMain.handle('shows:delete', (_e, id) => {

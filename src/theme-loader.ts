@@ -30,7 +30,7 @@ export async function loadTheme(meta: ThemeMeta): Promise<Theme> {
   if (!res.ok) throw new Error(`Δεν βρέθηκε το θέμα "${meta.title}" (${res.status})`)
   const theme = (await res.json()) as Theme
   theme.slides = theme.slides.map((s) => ({ ...s, src: folder + s.src }))
-  if (theme.music) theme.music = folder + theme.music
+  if (theme.music) theme.music = theme.music.map((m) => folder + m)
   if (!theme.cover && meta.cover) theme.cover = meta.cover
   return theme
 }

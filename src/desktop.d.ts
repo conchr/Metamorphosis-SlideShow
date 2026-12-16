@@ -7,6 +7,9 @@ export interface DesktopApi {
   loadShow: (id: string) => Promise<Theme>
   createShow: () => Promise<string | null>
   renameShow: (id: string, title: string) => Promise<string>
+  addMedia: (id: string, kind: 'media' | 'music') => Promise<Theme | null>
+  deleteSlide: (id: string, index: number) => Promise<Theme>
+  mergeShows: (title: string, ids: string[]) => Promise<string | null>
   deleteShow: (id: string) => Promise<boolean>
   exportHtml: (id: string) => Promise<string | null>
 }

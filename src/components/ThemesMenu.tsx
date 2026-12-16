@@ -13,12 +13,16 @@ interface Props {
   /** Αν οριστεί, ανοίγει αυτόματα το πεδίο επεξεργασίας για αυτό το id. */
   renameId?: string | null
   onRenameDone?: () => void
+  /** Διαθέσιμο μόνο σε desktop: επιτρέπει επιλογή πολλών slideshow για σύνθεμα. */
+  onMerge?: (ids: string[]) => void
 }
 
 /** Πλαϊνό μενού (sidebar) με τα θέματα/slideshows που έχουν δημιουργηθεί. */
-export function ThemesMenu({ open, themes, currentId, onSelect, onClose, onRename, renameId, onRenameDone }: Props) {
+export function ThemesMenu({ open, themes, currentId, onSelect, onClose, onRename, renameId, onRenameDone, onMerge }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  const [mergeMode, setMergeMode] = useState(false)
+  const [selected, setSelected] = useState<string[]>([])
 
   // Άνοιγμα επεξεργασίας όταν το ζητά η εφαρμογή (π.χ. μετά τη δημιουργία)
   useEffect(() => {
@@ -55,7 +59,21 @@ export function ThemesMenu({ open, themes, currentId, onSelect, onClose, onRenam
           >
             <div className="menu-head">
               <h2>Slideshows</h2>
-              <button className="icon-btn" onClick={onClose} aria-label="Κλείσιμο">✕</button>
+              <div className="menu-head-actions">
+                {onMerge && themes.length >= 2 && (
+                  <button
+                    className={`icon-btn small${mergeMode ? ' is-active' : ''}`}
+                    title={mergeMode ? 'Τέλος επιλογής σύνθεματος' : 'Επιλογή πολλών slideshow για σύνθεμα'}
+                    onClick={() => {
+                      setMergeMode((v) => !v)
+                      setSelected([])
+                    }}
+                  >
+                    🔀
+                  </button>
+                )}
+                <button className="icon-btn" onClick={onClose} aria-label="Κλείσιμο">✕</button>
+              </div>
             </div>
             {themes.length === 0 ? (
               <p className="menu-empty">Δεν υπάρχουν slideshows ακόμη.<br />Πατήστε «📁 Νέο slideshow» για να ξεκινήσετε.</p>
@@ -80,13 +98,27 @@ export function ThemesMenu({ open, themes, currentId, onSelect, onClose, onRenam
                       </div>
                     ) : (
                       <button
-                        className={`menu-item${t.id === currentId ? ' is-active' : ''}`}
-                        onClick={() => onSelect(t)}
+                        className={`menu-item${t.id === currentId ? ' is-active' : ''}${mergeMode && selected.includes(t.id) ? ' is-selected' : ''}`}
+                        onClick={() => {
+                          if (mergeMode && onMerge) {
+                            setSelected((prev) =>
+                              prev.includes(t.id) ? prev.filter((x) => x !== t.id) : [...prev, t.id],
+                            )
+                            return
+                          }
+                          onSelect(t)
+                        }}
                       >
-                        {t.cover ? <img src={t.cover} alt="" /> : <span className="menu-thumb-placeholder">🎞</span>}
+                        {mergeMode ? (
+                          <span className="menu-check">{selected.includes(t.id) ? '☑' : '☐'}</span>
+                        ) : t.cover ? (
+                          <img src={t.cover} alt="" />
+                        ) : (
+                          <span className="menu-thumb-placeholder">🎞</span>
+                        )}
                         <span className="menu-item-title">{t.title}</span>
                         {t.id === currentId && <span className="menu-item-badge">▶</span>}
-                        {onRename && (
+                        {onRename && !mergeMode && (
                           <span
                             className="menu-rename-btn"
                             title="Μετονομασία"
@@ -104,6 +136,22 @@ export function ThemesMenu({ open, themes, currentId, onSelect, onClose, onRenam
                   </li>
                 ))}
               </ul>
+            )}
+            {mergeMode && onMerge && (
+              <div className="menu-merge-bar">
+                <button
+                  className="primary-btn"
+                  disabled={selected.length < 2}
+                  onClick={() => {
+                    onMerge(selected)
+                    setMergeMode(false)
+                    setSelected([])
+                  }}
+                >
+                  🔀 Δημιουργία σύνθεματος ({selected.length})
+                </button>
+                {selected.length < 2 && <span className="menu-merge-hint">Επιλέξτε τουλάχιστον 2 slideshow</span>}
+              </div>
             )}
           </motion.aside>
         </>

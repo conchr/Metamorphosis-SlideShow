@@ -27,6 +27,8 @@ export default function App() {
   })
   const [renameId, setRenameId] = useState<string | null>(null)
   const audioRef = useRef<HTMLAudioElement | null>(null)
+  const [musicTracks, setMusicTracks] = useState<string[]>([])
+  const [musicIndex, setMusicIndex] = useState(0)
 
   // Αποθήκευση επιλογής εφέ
   useEffect(() => {
@@ -59,7 +61,7 @@ export default function App() {
       .catch((err) => console.error(err))
   }, [refreshList, openTheme])
 
-  // Desktop: νέο slideshow (chooser αρχείων) και Export HTML
+  // Desktop: νέο (άδειο) slideshow + ονομασία στο μενού
   const handleNewShow = useCallback(async () => {
     if (!window.desktop) return
     const id = await window.desktop.createShow()
@@ -70,6 +72,42 @@ export default function App() {
     // Ανοιγμα μενού για ονομασία του new slideshow
     setMenuOpen(true)
     setRenameId(id)
+  }, [refreshList, openTheme])
+
+  // Desktop: ανανέωση του τρέχοντος slideshow από τη βιβλιοθήκη
+  const reloadCurrent = useCallback(async () => {
+    if (!window.desktop || !theme) return
+    const loaded = await window.desktop.loadShow(theme.id)
+    setTheme(loaded)
+    await refreshList()
+  }, [theme, refreshList])
+
+  // Desktop: «Επεξεργασία» = προσθήκη φωτογραφιών/βίντεο στο τρέχον slideshow
+  const handleAddMedia = useCallback(async () => {
+    if (!window.desktop) {
+      setEditorOpen(true)
+      return
+    }
+    if (!theme) return
+    const updated = await window.desktop.addMedia(theme.id, 'media')
+    if (updated) await reloadCurrent()
+  }, [theme, reloadCurrent])
+
+  // Desktop: προσθήκη μουσικών κομματιών στο playlist
+  const handleAddMusic = useCallback(async () => {
+    if (!window.desktop || !theme) return
+    const updated = await window.desktop.addMedia(theme.id, 'music')
+    if (updated) await reloadCurrent()
+  }, [theme, reloadCurrent])
+
+  // Σύνθεμα: ένωση πολλών slideshow σε έναneo που παίζει αυτόματα κατά σειρά
+  const handleMerge = useCallback(async (ids: string[]) => {
+    if (!window.desktop || ids.length === 0) return
+    const id = await window.desktop.mergeShows(`Σύνθεμα ${ids.length} slideshow`, ids)
+    if (!id) return
+    const list = await refreshList()
+    const meta = list.find((m) => m.id === id)
+    if (meta) await openTheme(meta)
   }, [refreshList, openTheme])
 
   const handleRename = useCallback(async (id: string, title: string) => {
@@ -85,18 +123,22 @@ export default function App() {
     if (dest) alert(`Το slideshow εξήχθη επιτυχώς στο:\n${dest}`)
   }, [theme])
 
-  // Μουσική: αυτόματη αναπαραγωγή σε ανά theme (αν υπάρχει)
+  // Μουσικό playlist: αναπαραγωγή κατά σειρά σε looping
+  useEffect(() => {
+    setMusicTracks(theme?.music ?? [])
+    setMusicIndex(0)
+  }, [theme])
+
   useEffect(() => {
     const audio = audioRef.current
     if (!audio) return
-    if (theme?.music) {
-      audio.src = theme.music
-      audio.loop = true
+    if (musicTracks.length > 0 && musicIndex < musicTracks.length) {
+      audio.src = musicTracks[musicIndex]
       void audio.play().catch(() => { /* ο browser απαιτεί αλληλεπίδραση του χρήστη πριν τον ήχο */ })
     } else {
       audio.pause()
     }
-  }, [theme])
+  }, [musicTracks, musicIndex])
 
   // Πλοήγηση αυστηρά μία-μία (με επαναφορά στην αρχή/τέλος της συλλογής)
   const total = theme?.slides.length ?? 0
@@ -133,13 +175,17 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <audio ref={audioRef} />
+      <audio
+        ref={audioRef}
+        onEnded={() => setMusicIndex((i) => (musicTracks.length > 0 ? (i + 1) % musicTracks.length : 0))}
+      />
       <TopBar
         onToggleMenu={() => setMenuOpen((v) => !v)}
-        onOpenEditor={() => setEditorOpen(true)}
+        onOpenEditor={() => void handleAddMedia()}
         themeTitle={theme?.title}
         isDesktop={isDesktop}
         onNewShow={handleNewShow}
+        onAddMusic={isDesktop && theme ? handleAddMusic : undefined}
         onExportHtml={handleExportHtml}
       />
 
@@ -176,6 +222,7 @@ export default function App() {
         onRename={isDesktop ? handleRename : undefined}
         renameId={renameId}
         onRenameDone={() => setRenameId(null)}
+        onMerge={isDesktop ? handleMerge : undefined}
       />
 
       <Editor

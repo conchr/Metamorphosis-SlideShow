@@ -21,8 +21,8 @@ export interface Theme {
   id: string
   title: string
   cover?: string
-  /** Προαιρετικό μουσικό κομμάτι (σχετικό στο φάκελο του θέματος). */
-  music?: string
+  /** Μουσικό playlist (background) — πολλαπλά τραγούδια. */
+  music?: string[]
   slides: Slide[]
   settings?: Partial<ThemeSettings>
 }
