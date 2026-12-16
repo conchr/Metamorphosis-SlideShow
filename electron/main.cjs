@@ -284,6 +284,11 @@ function createWindow() {
   win.webContents.on('did-fail-load', (_e, code, desc, url) => {
     console.error(`[load-fail] ${code} ${desc} ${url}`)
   })
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.executeJavaScript('Boolean(window.desktop)').then((ok) => {
+      console.log(`[desktop-api] window.desktop = ${ok}`)
+    }).catch(() => console.log('[desktop-api] εκτέλεση απέτυχε'))
+  })
   win.webContents.on('render-process-gone', (_e, details) => {
     console.error('[renderer-gone]', JSON.stringify(details))
   })
